@@ -1,0 +1,7 @@
+# Totality AI — memory repo .gitignore
+# Vector DB data (large; regenerate with: totality-ingest --force)
+index/chroma/
+index/.ingest_state.json
+
+# Processed inbox archives (already archived to inbox/processed/)
+inbox/processed/

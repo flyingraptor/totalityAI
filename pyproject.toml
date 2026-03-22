@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "totality-ai"
+version = "0.1.0"
+description = "State-Aware Intelligent Development Lifecycle (SAIDLC) Platform"
+requires-python = ">=3.11"
+dependencies = [
+    "chromadb>=0.5.0",
+    "sentence-transformers>=3.0.0",
+    "mcp>=1.0.0",
+    "pydantic>=2.0.0",
+    "python-frontmatter>=1.1.0",
+    "rich>=13.0.0",
+    "click>=8.1.0",
+    "python-dateutil>=2.9.0",
+    "httpx>=0.27.0",
+    "fastapi>=0.111.0",
+    "uvicorn[standard]>=0.30.0",
+    "python-multipart>=0.0.9",
+    "anthropic>=0.30.0",
+]
+
+[project.scripts]
+totality-ingest   = "scripts.ingest:main"
+totality-query    = "scripts.query:main"
+totality-setup    = "scripts.setup_memory:main"
+totality-meeting  = "scripts.process_meeting:main"
+totality-timeline = "scripts.timeline:main"
+totality-intake    = "scripts.intake:main"
+totality-workspace = "scripts.workspace:main"
+totality-jira      = "scripts.jira_sync:main"
+totality-web       = "scripts.web_server:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["totality*", "scripts*"]

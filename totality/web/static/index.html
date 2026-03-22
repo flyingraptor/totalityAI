@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Totality AI</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            surface:  '#0f172a',
+            panel:    '#1e293b',
+            card:     '#263347',
+            border:   '#334155',
+            accent:   '#6366f1',
+            accentlt: '#818cf8',
+            muted:    '#64748b',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    [x-cloak] { display: none !important; }
+
+    body { background: #0f172a; color: #f1f5f9; font-family: 'Inter', system-ui, sans-serif; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #1e293b; }
+    ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+
+    /* Markdown */
+    .prose { color: #cbd5e1; line-height: 1.7; }
+    .prose h1,.prose h2,.prose h3 { color: #f1f5f9; margin-top: 1.2em; margin-bottom: .4em; font-weight: 600; }
+    .prose h1 { font-size: 1.4em; } .prose h2 { font-size: 1.2em; } .prose h3 { font-size: 1.05em; }
+    .prose p { margin-bottom: .8em; }
+    .prose ul,.prose ol { padding-left: 1.4em; margin-bottom: .8em; }
+    .prose li { margin-bottom: .2em; }
+    .prose code { background: #334155; padding: 2px 5px; border-radius: 4px; font-size: .85em; color: #a5f3fc; }
+    .prose pre  { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 1em; overflow-x: auto; margin-bottom: 1em; }
+    .prose pre code { background: none; padding: 0; }
+    .prose blockquote { border-left: 3px solid #6366f1; padding-left: 1em; color: #94a3b8; }
+    .prose a { color: #818cf8; text-decoration: underline; }
+    .prose table { width: 100%; border-collapse: collapse; margin-bottom: 1em; }
+    .prose th { background: #263347; padding: 8px 12px; text-align: left; font-weight: 600; color: #f1f5f9; border: 1px solid #334155; }
+    .prose td { padding: 8px 12px; border: 1px solid #334155; }
+    .prose tr:nth-child(even) { background: #1e293b22; }
+    .prose hr { border-color: #334155; margin: 1.5em 0; }
+
+    /* Chat bubbles */
+    .bubble-user { background: #6366f1; border-radius: 18px 18px 4px 18px; }
+    .bubble-ai   { background: #1e293b; border: 1px solid #334155; border-radius: 18px 18px 18px 4px; }
+
+    /* Nav item */
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 8px;
+                cursor: pointer; color: #94a3b8; transition: all .15s; font-size: .9rem; }
+    .nav-item:hover  { background: #263347; color: #f1f5f9; }
+    .nav-item.active { background: #312e81; color: #c7d2fe; }
+    .nav-item svg    { flex-shrink: 0; }
+
+    /* Status badges */
+    .badge { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 99px; font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+    .badge-blue   { background: #1d4ed844; color: #93c5fd; }
+    .badge-green  { background: #15803d44; color: #86efac; }
+    .badge-yellow { background: #a16207aa; color: #fde047; }
+    .badge-red    { background: #b91c1c44; color: #fca5a5; }
+    .badge-purple { background: #7c3aed44; color: #c4b5fd; }
+    .badge-gray   { background: #47556944; color: #94a3b8; }
+
+    /* Chat typing indicator */
+    @keyframes blink { 0%,80%,100% { opacity: 0 } 40% { opacity: 1 } }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: #94a3b8; animation: blink 1.4s infinite; display: inline-block; }
+    .dot:nth-child(2) { animation-delay: .2s; }
+    .dot:nth-child(3) { animation-delay: .4s; }
+
+    /* Drag-drop zone */
+    .drop-zone.drag-over { border-color: #6366f1 !important; background: #1e1b4b55; }
+
+    /* Card hover */
+    .stat-card { transition: transform .15s, box-shadow .15s; }
+    .stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 30px #00000055; }
+
+    /* Input */
+    input, textarea, select {
+      background: #263347; border: 1px solid #334155; color: #f1f5f9;
+      border-radius: 8px; padding: 8px 12px; outline: none; transition: border-color .15s;
+    }
+    input:focus, textarea:focus, select:focus { border-color: #6366f1; }
+    input::placeholder, textarea::placeholder { color: #475569; }
+
+    /* Btn */
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 8px;
+           font-size: .875rem; font-weight: 500; cursor: pointer; transition: all .15s; border: none; }
+    .btn-primary { background: #6366f1; color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #4f46e5; }
+    .btn-secondary { background: #263347; color: #cbd5e1; border: 1px solid #334155; }
+    .btn-secondary:hover:not(:disabled) { background: #334155; color: #f1f5f9; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* Domain icon colors */
+    .domain-decisions  { color: #818cf8; } .domain-risks       { color: #f87171; }
+    .domain-work       { color: #34d399; } .domain-requirements{ color: #fbbf24; }
+    .domain-meetings   { color: #60a5fa; } .domain-people      { color: #a78bfa; }
+    .domain-ideas      { color: #f472b6; } .domain-questions   { color: #38bdf8; }
+    .domain-delivery   { color: #4ade80; } .domain-sessions    { color: #e879f9; }
+    .domain-summaries  { color: #fb923c; } .domain-summaries   { color: #fb923c; }
+  </style>
+</head>
+
+<body class="h-full" x-data="app()" x-init="init()" x-cloak>
+
+<!-- ───────────────────────── LAYOUT ──────────────────────────────────── -->
+<div class="flex h-screen overflow-hidden">
+
+  <!-- SIDEBAR -->
+  <aside class="w-56 flex-shrink-0 bg-panel border-r border-border flex flex-col overflow-y-auto">
+
+    <!-- Logo -->
+    <div class="px-4 py-5 border-b border-border">
+      <div class="flex items-center gap-2">
+        <div class="w-7 h-7 rounded-lg bg-accent flex items-center justify-center text-white font-bold text-sm">T</div>
+        <span class="font-semibold text-sm text-slate-100">Totality AI</span>
+      </div>
+      <div class="mt-1 text-xs text-muted truncate" x-text="config.memory_root ? config.memory_root.split('/').slice(-2).join('/') : '...'"></div>
+    </div>
+
+    <!-- Nav -->
+    <nav class="flex-1 p-2 space-y-0.5">
+      <div class="text-xs text-muted uppercase tracking-widest px-2 pt-3 pb-1">Overview</div>
+      <div @click="navigate('dashboard')" :class="{'active': page==='dashboard'}" class="nav-item">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Dashboard
+      </div>
+      <div @click="navigate('chat')" :class="{'active': page==='chat'}" class="nav-item">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Chat
+      </div>
+      <div @click="navigate('search')" :class="{'active': page==='search'}" class="nav-item">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        Search
+      </div>
+      <div @click="navigate('inbox')" :class="{'active': page==='inbox'}" class="nav-item">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+        Inbox
+        <span x-show="inboxCount > 0" class="ml-auto badge badge-purple" x-text="inboxCount"></span>
+      </div>
+      <div @click="navigate('timeline')" :class="{'active': page==='timeline'}" class="nav-item">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Timeline
+      </div>
+
+      <div class="text-xs text-muted uppercase tracking-widest px-2 pt-4 pb-1">Memory</div>
+      <template x-for="domain in domains" :key="domain.name">
+        <div @click="navigate('domain', domain.name)" :class="{'active': page==='domain' && activeDomain===domain.name}" class="nav-item">
+          <span :class="'domain-' + domain.name" x-html="domain.icon"></span>
+          <span x-text="domain.label" class="capitalize"></span>
+          <span class="ml-auto text-xs text-muted" x-text="overview.domain_counts?.[domain.name] ?? ''"></span>
+        </div>
+      </template>
+
+      <div class="text-xs text-muted uppercase tracking-widest px-2 pt-4 pb-1">Integrations</div>
+      <div @click="navigate('jira')" :class="{'active': page==='jira'}" class="nav-item">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><path fill="#2684FF" d="M11.75 2a9.75 9.75 0 1 0 0 19.5A9.75 9.75 0 0 0 11.75 2zm0 1.5a8.25 8.25 0 1 1 0 16.5 8.25 8.25 0 0 1 0-16.5z"/><path fill="#2684FF" d="M11.75 7.5a4.25 4.25 0 1 0 0 8.5 4.25 4.25 0 0 0 0-8.5z"/></svg>
+        Jira
+        <span x-show="jiraStatus.configured" class="ml-auto badge badge-green">on</span>
+        <span x-show="!jiraStatus.configured" class="ml-auto badge badge-gray">off</span>
+      </div>
+      <div @click="navigate('git')" :class="{'active': page==='git'}" class="nav-item">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" y1="9" x2="6" y2="21"/></svg>
+        Git History
+      </div>
+    </nav>
+
+    <!-- Bottom status -->
+    <div class="p-3 border-t border-border text-xs text-muted space-y-1">
+      <div x-show="overview.jira_last_sync && overview.jira_last_sync !== 'never'">
+        Jira synced <span class="text-slate-400" x-text="timeAgo(overview.jira_last_sync)"></span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 overflow-y-auto flex flex-col min-w-0">
+
+    <!-- Top bar -->
+    <header class="flex-shrink-0 flex items-center gap-3 px-6 py-3 border-b border-border bg-panel/80 backdrop-blur sticky top-0 z-10">
+      <h1 class="font-semibold text-slate-200 capitalize" x-text="pageTitle"></h1>
+      <div class="ml-auto flex items-center gap-2">
+        <!-- Loading indicator -->
+        <div x-show="loading" class="flex items-center gap-1.5 text-xs text-muted">
+          <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+        </div>
+        <!-- Quick search -->
+        <div x-show="page !== 'search'" class="relative">
+          <input type="text" placeholder="Quick search…" class="text-sm w-44 pl-8"
+            @keydown.enter="quickSearch($event.target.value); $event.target.value=''"
+            @focus="$event.target.select()" />
+          <svg class="absolute left-2 top-2 text-muted" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        </div>
+      </div>
+    </header>
+
+    <!-- PAGE: DASHBOARD -->
+    <div x-show="page === 'dashboard'" class="p-6 space-y-6">
+
+      <!-- Stat cards -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <template x-for="stat in statCards" :key="stat.label">
+          <div class="stat-card bg-card rounded-xl p-4 border border-border cursor-pointer"
+               @click="navigate('domain', stat.domain)">
+            <div class="text-2xl font-bold text-slate-100" x-text="stat.count"></div>
+            <div class="text-sm text-muted mt-0.5" x-text="stat.label"></div>
+            <div class="mt-2" :class="'domain-' + stat.domain" x-html="stat.icon"></div>
+          </div>
+        </template>
+      </div>
+
+      <!-- Sprint + Stale warnings row -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Sprint -->
+        <div class="bg-card rounded-xl p-4 border border-border" x-show="overview.sprint && overview.sprint.name">
+          <div class="text-xs text-muted uppercase tracking-widest mb-2">Current Sprint</div>
+          <div class="text-slate-100 font-medium" x-text="overview.sprint?.name"></div>
+          <div class="flex gap-3 mt-3 text-sm">
+            <span class="text-slate-400">Goal: <span class="text-slate-200" x-text="overview.sprint?.goal || 'Not set'"></span></span>
+          </div>
+        </div>
+
+        <!-- Warnings -->
+        <div class="bg-card rounded-xl p-4 border border-border" x-show="overview.stale_domains?.length || overview.aging_count">
+          <div class="text-xs text-muted uppercase tracking-widest mb-2">Attention Needed</div>
+          <div x-show="overview.aging_count > 0" class="flex items-center gap-2 text-sm text-yellow-400">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span x-text="overview.aging_count + ' aging decision(s) need review'"></span>
+          </div>
+          <template x-for="domain in overview.stale_domains" :key="domain">
+            <div class="flex items-center gap-2 text-sm text-slate-400 mt-1">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span x-text="domain + ' — no activity in 14 days'"></span>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <!-- Recent Activity -->
+      <div class="bg-card rounded-xl border border-border overflow-hidden">
+        <div class="px-4 py-3 border-b border-border flex items-center justify-between">
+          <span class="text-sm font-medium text-slate-200">Recent Activity</span>
+          <button @click="navigate('timeline')" class="text-xs text-accent hover:text-accentlt">View all →</button>
+        </div>
+        <div class="divide-y divide-border">
+          <template x-for="ev in overview.recent_events?.slice(0,10)" :key="ev.ts + ev.title">
+            <div class="px-4 py-2.5 flex items-start gap-3 hover:bg-panel/40 cursor-pointer"
+                 @click="navigate('domain', ev.domain)">
+              <span :class="'domain-' + ev.domain + ' mt-0.5'" x-html="domainIcon(ev.domain)"></span>
+              <div class="min-w-0 flex-1">
+                <div class="text-sm text-slate-200 truncate" x-text="ev.title"></div>
+                <div class="text-xs text-muted" x-text="ev.domain + ' · ' + timeAgo(ev.ts)"></div>
+              </div>
+              <span :class="eventBadge(ev.type)" class="badge flex-shrink-0" x-text="ev.type"></span>
+            </div>
+          </template>
+          <div x-show="!overview.recent_events?.length" class="px-4 py-6 text-center text-muted text-sm">
+            No recent activity. Start by ingesting some files.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE: DOMAIN BROWSER -->
+    <div x-show="page === 'domain'" class="p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="text-sm text-muted" x-text="domainItems.length + ' items in ' + activeDomain"></div>
+        <input type="text" placeholder="Filter…" class="text-sm w-48" x-model="domainFilter" />
+      </div>
+
+      <!-- Item list -->
+      <div class="bg-card rounded-xl border border-border overflow-hidden">
+        <template x-for="item in filteredDomainItems" :key="item._file">
+          <div class="px-4 py-3 border-b border-border hover:bg-panel/50 cursor-pointer last:border-b-0"
+               @click="openItem(item)">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <div class="text-sm font-medium text-slate-100 truncate"
+                     x-text="item.title || item.id || item._file"></div>
+                <div class="text-xs text-muted mt-0.5 truncate" x-text="item._content_preview"></div>
+              </div>
+              <div class="flex items-center gap-2 flex-shrink-0">
+                <span x-show="item.status" :class="statusBadge(item.status)" class="badge" x-text="item.status"></span>
+                <span x-show="item.priority" class="text-xs text-muted" x-text="item.priority"></span>
+                <span x-show="item.date" class="text-xs text-muted" x-text="item.date?.slice(0,10)"></span>
+              </div>
+            </div>
+          </div>
+        </template>
+        <div x-show="!filteredDomainItems.length" class="px-4 py-10 text-center text-muted text-sm">
+          No items found.
+        </div>
+      </div>
+
+      <!-- Item detail panel -->
+      <div x-show="selectedItem" class="bg-card rounded-xl border border-border p-5 space-y-4">
+        <div class="flex items-start justify-between">
+          <h2 class="text-lg font-semibold text-slate-100" x-text="selectedItem?.metadata?.title || selectedItem?.id"></h2>
+          <button @click="selectedItem = null" class="text-muted hover:text-slate-200">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <!-- Metadata table -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+          <template x-for="[k, v] in Object.entries(selectedItem?.metadata || {}).filter(([k]) => !k.startsWith('_'))" :key="k">
+            <div x-show="v && k !== 'title'" class="bg-panel/60 rounded-lg p-2">
+              <div class="text-xs text-muted capitalize" x-text="k.replace(/_/g,' ')"></div>
+              <div class="text-slate-200 mt-0.5 truncate" x-text="Array.isArray(v) ? v.join(', ') : String(v)"></div>
+            </div>
+          </template>
+        </div>
+
+        <!-- Content -->
+        <div class="prose text-sm max-h-96 overflow-y-auto" x-html="renderMd(selectedItem?.content)"></div>
+
+        <!-- Jira URL if present -->
+        <div x-show="selectedItem?.metadata?.jira_url">
+          <a :href="selectedItem?.metadata?.jira_url" target="_blank" class="text-sm text-accent hover:text-accentlt flex items-center gap-1">
+            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            Open in Jira
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE: SEARCH -->
+    <div x-show="page === 'search'" class="p-6 space-y-4">
+      <div class="flex gap-3">
+        <input type="text" placeholder="Search your project memory…" class="flex-1 text-base"
+          x-model="searchQuery" @keydown.enter="doSearch()" />
+        <select x-model="searchDomain" class="w-36 text-sm">
+          <option value="">All domains</option>
+          <template x-for="d in domains" :key="d.name">
+            <option :value="d.name" x-text="d.label"></option>
+          </template>
+        </select>
+        <button @click="doSearch()" class="btn btn-primary" :disabled="!searchQuery.trim() || searching">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          Search
+        </button>
+      </div>
+
+      <!-- Results -->
+      <div x-show="searchResults.length" class="space-y-3">
+        <div class="text-sm text-muted" x-text="searchResults.length + ' results'"></div>
+        <template x-for="r in searchResults" :key="r.id || r.chunk_id">
+          <div class="bg-card rounded-xl border border-border p-4 hover:border-accent/50 cursor-pointer transition-colors"
+               @click="navigate('domain', r.domain); activeDomain = r.domain; $nextTick(() => openItemById(r.id))">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 mb-1">
+                  <span :class="'domain-' + r.domain" x-html="domainIcon(r.domain)"></span>
+                  <span class="text-xs text-muted capitalize" x-text="r.domain"></span>
+                  <span class="text-xs badge badge-purple" x-show="r.score" x-text="Math.round((r.score || 0) * 100) + '%'"></span>
+                </div>
+                <div class="text-sm font-medium text-slate-100" x-text="r.title || r.id"></div>
+                <div class="text-xs text-muted mt-1 line-clamp-2" x-text="r.content || r.text"></div>
+              </div>
+            </div>
+          </div>
+        </template>
+      </div>
+      <div x-show="!searchResults.length && searchQuery && !searching" class="text-center text-muted py-12 text-sm">
+        No results found for "<span x-text="searchQuery"></span>"
+      </div>
+      <div x-show="!searchQuery" class="text-center py-16 text-muted">
+        <svg class="mx-auto mb-3 opacity-30" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <div class="text-sm">Search across all your project memory</div>
+        <div class="text-xs mt-1">Decisions, risks, work items, requirements, meetings…</div>
+      </div>
+    </div>
+
+    <!-- PAGE: INBOX -->
+    <div x-show="page === 'inbox'" class="p-6 space-y-5">
+
+      <!-- Drop zone -->
+      <div class="drop-zone border-2 border-dashed border-border rounded-xl p-10 text-center transition-colors"
+           @dragover.prevent="$el.classList.add('drag-over')"
+           @dragleave="$el.classList.remove('drag-over')"
+           @drop.prevent="handleDrop($event); $el.classList.remove('drag-over')">
+        <svg class="mx-auto mb-3 text-muted" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <div class="text-slate-200 font-medium mb-1">Drop files here to add to inbox</div>
+        <div class="text-sm text-muted mb-4">Meeting transcripts, LLM conversations, Jira exports, requirements, notes…</div>
+        <label class="btn btn-secondary cursor-pointer">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/></svg>
+          Choose files
+          <input type="file" multiple class="hidden" @change="uploadFiles($event.target.files)" />
+        </label>
+      </div>
+
+      <!-- Upload progress -->
+      <div x-show="uploadStatus" class="text-sm text-center" :class="uploadStatus.includes('Error') ? 'text-red-400' : 'text-green-400'" x-text="uploadStatus"></div>
+
+      <!-- Pending files -->
+      <div class="bg-card rounded-xl border border-border overflow-hidden">
+        <div class="px-4 py-3 border-b border-border flex items-center justify-between">
+          <span class="text-sm font-medium text-slate-200">Pending Files <span class="text-muted" x-text="'(' + inboxFiles.length + ')'"></span></span>
+          <div class="flex gap-2">
+            <button @click="loadInbox()" class="btn btn-secondary text-xs py-1.5">
+              <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              Refresh
+            </button>
+            <button @click="processAllInbox()" class="btn btn-primary text-xs py-1.5" :disabled="!inboxFiles.length || processingInbox">
+              <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              Process All
+            </button>
+          </div>
+        </div>
+        <template x-for="f in inboxFiles" :key="f.name">
+          <div class="px-4 py-3 border-b border-border last:border-b-0 flex items-center justify-between hover:bg-panel/40">
+            <div class="flex items-center gap-3">
+              <svg class="text-muted" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <span class="text-sm text-slate-200" x-text="f.name"></span>
+              <span class="text-xs text-muted" x-text="formatBytes(f.size)"></span>
+            </div>
+            <button @click="processFile(f.name)" class="btn btn-secondary text-xs py-1.5" :disabled="processingFile === f.name">
+              <span x-show="processingFile !== f.name">Process</span>
+              <span x-show="processingFile === f.name">Processing…</span>
+            </button>
+          </div>
+        </template>
+        <div x-show="!inboxFiles.length" class="px-4 py-8 text-center text-muted text-sm">
+          Inbox is empty. Drop some files above to get started.
+        </div>
+      </div>
+
+      <!-- Process result -->
+      <div x-show="processResult" class="bg-card rounded-xl border border-border p-4">
+        <div class="text-sm font-medium text-slate-200 mb-2">Processing Report</div>
+        <div class="text-xs text-muted prose" x-html="renderMd(processResult)"></div>
+      </div>
+    </div>
+
+    <!-- PAGE: TIMELINE -->
+    <div x-show="page === 'timeline'" class="p-6 space-y-4">
+      <div class="flex items-center gap-3">
+        <select x-model="timelineDays" @change="loadTimeline()" class="text-sm w-32">
+          <option value="7">Last 7 days</option>
+          <option value="14">Last 14 days</option>
+          <option value="30">Last 30 days</option>
+          <option value="90">Last 90 days</option>
+        </select>
+        <select x-model="timelineDomain" @change="loadTimeline()" class="text-sm w-40">
+          <option value="">All domains</option>
+          <template x-for="d in domains" :key="d.name">
+            <option :value="d.name" x-text="d.label"></option>
+          </template>
+        </select>
+        <div class="ml-auto text-sm text-muted" x-text="timelineEvents.length + ' events'"></div>
+      </div>
+
+      <div class="space-y-1">
+        <template x-for="ev in timelineEvents" :key="ev.ts + ev.title">
+          <div class="flex gap-4 py-2">
+            <div class="flex flex-col items-center">
+              <div class="w-2 h-2 rounded-full mt-1.5 flex-shrink-0" :class="'bg-' + domainColor(ev.domain) + '-400'"></div>
+              <div class="w-px flex-1 bg-border mt-1"></div>
+            </div>
+            <div class="pb-3 min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-sm text-slate-200" x-text="ev.title"></span>
+                <span :class="eventBadge(ev.type)" class="badge" x-text="ev.type"></span>
+              </div>
+              <div class="text-xs text-muted mt-0.5">
+                <span class="capitalize" x-text="ev.domain"></span> ·
+                <span x-text="formatDate(ev.ts)"></span>
+                <span x-show="ev.actor"> · by <span x-text="ev.actor"></span></span>
+              </div>
+            </div>
+          </div>
+        </template>
+        <div x-show="!timelineEvents.length" class="text-center text-muted py-12 text-sm">
+          No events in the selected time range.
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE: CHAT -->
+    <div x-show="page === 'chat'" class="flex flex-col flex-1 min-h-0" style="height: calc(100vh - 57px);">
+
+      <!-- Chat messages -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-4" x-ref="chatScroll">
+        <!-- Welcome -->
+        <div x-show="!chatMessages.length" class="flex flex-col items-center justify-center h-full text-center py-12">
+          <div class="w-14 h-14 rounded-2xl bg-accent/20 border border-accent/30 flex items-center justify-center mb-4">
+            <svg width="28" height="28" fill="none" stroke="#818cf8" stroke-width="1.5" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <div class="text-slate-200 font-medium mb-2">Chat with your project memory</div>
+          <div class="text-sm text-muted max-w-sm mb-6">Ask about decisions, risks, work items, or anything in your project. I have full context via the session primer.</div>
+          <div class="grid grid-cols-2 gap-2 max-w-md w-full">
+            <template x-for="prompt in suggestedPrompts" :key="prompt">
+              <button @click="sendMessage(prompt)"
+                class="text-left text-sm bg-card border border-border rounded-xl p-3 text-slate-300 hover:border-accent/50 hover:bg-panel transition-colors">
+                <span x-text="prompt"></span>
+              </button>
+            </template>
+          </div>
+        </div>
+
+        <template x-for="(msg, i) in chatMessages" :key="i">
+          <!-- User -->
+          <div x-show="msg.role === 'user'" class="flex justify-end">
+            <div class="bubble-user text-sm text-white px-4 py-2.5 max-w-2xl" x-text="msg.content"></div>
+          </div>
+          <!-- Tool call indicator -->
+          <div x-show="msg.role === 'tool_call'" class="flex justify-center">
+            <div class="text-xs text-muted bg-panel border border-border rounded-full px-3 py-1 flex items-center gap-1.5">
+              <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+              Searching memory: "<span x-text="msg.content"></span>"
+            </div>
+          </div>
+          <!-- Assistant -->
+          <div x-show="msg.role === 'assistant'" class="flex gap-3">
+            <div class="w-7 h-7 rounded-lg bg-accent flex-shrink-0 flex items-center justify-center text-white text-xs font-bold mt-0.5">T</div>
+            <div class="bubble-ai text-sm px-4 py-3 max-w-2xl prose" x-html="renderMd(msg.content)"></div>
+          </div>
+        </template>
+
+        <!-- Typing indicator -->
+        <div x-show="chatStreaming" class="flex gap-3">
+          <div class="w-7 h-7 rounded-lg bg-accent flex-shrink-0 flex items-center justify-center text-white text-xs font-bold">T</div>
+          <div class="bubble-ai px-4 py-3.5 flex items-center gap-1">
+            <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Input area -->
+      <div class="flex-shrink-0 border-t border-border bg-panel p-4">
+        <div x-show="!apiKeySet" class="mb-3 text-sm text-yellow-400 flex items-center gap-2">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Set <code class="text-xs bg-panel px-1 py-0.5 rounded">ANTHROPIC_API_KEY</code> environment variable to enable chat.
+        </div>
+        <div class="flex gap-2 items-end">
+          <textarea x-ref="chatInput" x-model="chatInput"
+            @keydown.enter.exact.prevent="sendMessage(chatInput)"
+            @keydown.shift.enter="chatInput += '\n'"
+            @input="autoResize($el)"
+            placeholder="Ask about your project… (Enter to send, Shift+Enter for newline)"
+            class="flex-1 text-sm resize-none overflow-hidden min-h-[40px] max-h-40"
+            rows="1" :disabled="chatStreaming"></textarea>
+
+          <button @click="sendMessage(chatInput)" class="btn btn-primary"
+            :disabled="!chatInput.trim() || chatStreaming">
+            <svg width="15" height="15" fill="currentColor" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2L15 22l-4-9-9-4 20-7z"/></svg>
+          </button>
+
+          <button @click="clearChat()" title="Clear chat" class="btn btn-secondary p-2">
+            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+          </button>
+        </div>
+        <div class="text-xs text-muted mt-2 flex items-center gap-2">
+          Model: <span x-text="chatModel"></span>
+          <span class="mx-1">·</span>
+          <label class="flex items-center gap-1 cursor-pointer">
+            <input type="checkbox" x-model="chatWithMemory" class="w-3 h-3" />
+            Include memory context
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE: GIT -->
+    <div x-show="page === 'git'" class="p-6 space-y-4">
+      <div class="bg-card rounded-xl border border-border overflow-hidden">
+        <div class="px-4 py-3 border-b border-border text-sm font-medium text-slate-200">Memory Git Log</div>
+        <div class="divide-y divide-border">
+          <template x-for="entry in gitLog" :key="entry.hash">
+            <div class="px-4 py-3 hover:bg-panel/40">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0 flex-1">
+                  <div class="text-sm text-slate-200" x-text="entry.message?.split('\n')[0]"></div>
+                  <div class="text-xs text-muted mt-0.5" x-text="entry.author + ' · ' + formatDate(entry.date)"></div>
+                </div>
+                <code class="text-xs bg-panel text-accent px-2 py-0.5 rounded font-mono flex-shrink-0" x-text="entry.hash?.slice(0,7)"></code>
+              </div>
+            </div>
+          </template>
+          <div x-show="!gitLog.length" class="px-4 py-8 text-center text-muted text-sm">
+            No git history yet. Memory files are committed automatically when you ingest or process documents.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE: JIRA -->
+    <div x-show="page === 'jira'" class="p-6 space-y-5">
+      <!-- Status card -->
+      <div class="bg-card rounded-xl border border-border p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-blue-600/20 border border-blue-600/30 flex items-center justify-center">
+              <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><path fill="#2684FF" d="M11.75 2a9.75 9.75 0 1 0 0 19.5A9.75 9.75 0 0 0 11.75 2zm0 1.5a8.25 8.25 0 1 1 0 16.5 8.25 8.25 0 0 1 0-16.5z"/></svg>
+            </div>
+            <span class="font-medium text-slate-200">Jira Integration</span>
+          </div>
+          <span :class="jiraStatus.configured ? 'badge-green' : 'badge-gray'" class="badge"
+                x-text="jiraStatus.configured ? 'connected' : 'not configured'"></span>
+        </div>
+
+        <div x-show="jiraStatus.configured" class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+          <div class="bg-panel/60 rounded-lg p-2">
+            <div class="text-xs text-muted">Instance</div>
+            <div class="text-slate-200 truncate" x-text="jiraStatus.base_url?.replace('https://', '')"></div>
+          </div>
+          <div class="bg-panel/60 rounded-lg p-2">
+            <div class="text-xs text-muted">Project</div>
+            <div class="text-slate-200" x-text="jiraStatus.project_key || '—'"></div>
+          </div>
+          <div class="bg-panel/60 rounded-lg p-2">
+            <div class="text-xs text-muted">Last sync</div>
+            <div class="text-slate-200" x-text="timeAgo(jiraStatus.last_sync)"></div>
+          </div>
+          <div class="bg-panel/60 rounded-lg p-2">
+            <div class="text-xs text-muted">Issues tracked</div>
+            <div class="text-slate-200" x-text="jiraStatus.tracked_issues"></div>
+          </div>
+        </div>
+
+        <div x-show="jiraStatus.configured">
+          <div class="text-xs text-muted mb-1">Active JQL</div>
+          <code class="text-xs bg-panel rounded px-2 py-1 text-accent block" x-text="jiraStatus.jql"></code>
+        </div>
+
+        <div x-show="!jiraStatus.configured" class="text-sm text-muted">
+          Run <code class="text-xs bg-panel px-1.5 py-0.5 rounded text-accent">totality-jira configure</code>
+          in your terminal to set up Jira credentials, then
+          <code class="text-xs bg-panel px-1.5 py-0.5 rounded text-accent">totality-jira setup --project YOUR_PROJ</code>
+          to link a project.
+        </div>
+      </div>
+
+      <!-- Sync controls -->
+      <div x-show="jiraStatus.configured" class="flex gap-3">
+        <button @click="doJiraSync(false)" class="btn btn-primary" :disabled="jiraSyncing">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          <span x-text="jiraSyncing ? 'Syncing…' : 'Incremental Sync'"></span>
+        </button>
+        <button @click="doJiraSync(true)" class="btn btn-secondary" :disabled="jiraSyncing">Full Sync</button>
+      </div>
+
+      <!-- Sync result -->
+      <div x-show="jiraSyncResult" class="bg-card rounded-xl border border-border p-4 text-sm">
+        <div class="font-medium text-slate-200 mb-2">Sync Result</div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div class="text-center"><div class="text-2xl font-bold text-slate-100" x-text="jiraSyncResult?.total_fetched"></div><div class="text-xs text-muted">Fetched</div></div>
+          <div class="text-center"><div class="text-2xl font-bold text-green-400" x-text="jiraSyncResult?.created?.length"></div><div class="text-xs text-muted">Created</div></div>
+          <div class="text-center"><div class="text-2xl font-bold text-yellow-400" x-text="jiraSyncResult?.updated?.length"></div><div class="text-xs text-muted">Updated</div></div>
+          <div class="text-center"><div class="text-2xl font-bold text-muted" x-text="jiraSyncResult?.unchanged"></div><div class="text-xs text-muted">Unchanged</div></div>
+        </div>
+        <div x-show="jiraSyncResult?.commit_hash" class="mt-3 text-xs text-muted">
+          Committed: <code class="text-accent" x-text="jiraSyncResult?.commit_hash?.slice(0,7)"></code>
+        </div>
+        <div x-show="jiraSyncResult?.errors?.length" class="mt-3">
+          <div class="text-xs text-red-400" x-text="jiraSyncResult?.errors?.join('\n')"></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ─────────────────────────── APP LOGIC ────────────────────────────── -->
+<script>
+function app() {
+  return {
+    // State
+    page:         'dashboard',
+    pageTitle:    'Dashboard',
+    loading:      false,
+    activeDomain: '',
+
+    // Data
+    overview:      {},
+    config:        {},
+    domains: [
+      { name: 'decisions',    label: 'Decisions',    icon: '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>' },
+      { name: 'risks',        label: 'Risks',        icon: '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>' },
+      { name: 'work',         label: 'Work',         icon: '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>' },
+      { name: 'requirements', label: 'Requirements', icon: '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>' },
+      { name: 'meetings',     label: 'Meetings',     icon: '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>' },
+      { name: 'people',       label: 'People',       icon: '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>' },
+      { name: 'ideas',        label: 'Ideas',        icon: '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"/><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"/><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"/></svg>' },
+      { name: 'questions',    label: 'Questions',    icon: '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>' },
+      { name: 'delivery',     label: 'Delivery',     icon: '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>' },
+      { name: 'summaries',    label: 'Summaries',    icon: '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>' },
+      { name: 'sessions',     label: 'Sessions',     icon: '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>' },
+    ],
+
+    // Domain browser
+    domainItems:   [],
+    domainFilter:  '',
+    selectedItem:  null,
+
+    // Search
+    searchQuery:   '',
+    searchDomain:  '',
+    searchResults: [],
+    searching:     false,
+
+    // Inbox
+    inboxFiles:     [],
+    inboxCount:     0,
+    uploadStatus:   '',
+    processingInbox: false,
+    processingFile:  null,
+    processResult:   '',
+
+    // Timeline
+    timelineEvents: [],
+    timelineDays:   '14',
+    timelineDomain: '',
+
+    // Chat
+    chatMessages:   [],
+    chatInput:       '',
+    chatStreaming:   false,
+    chatModel:       'claude-sonnet-4-5',
+    chatWithMemory:  true,
+    apiKeySet:       true,
+    suggestedPrompts: [
+      'What are the main risks in this project?',
+      'Summarise the key decisions made so far',
+      'What work items are currently in progress?',
+      'Are there any blockers or impediments?',
+    ],
+
+    // Jira
+    jiraStatus:    {},
+    jiraSyncing:   false,
+    jiraSyncResult: null,
+
+    // Git
+    gitLog: [],
+
+    // ── Init ──────────────────────────────────────────────────────────
+    async init() {
+      await Promise.all([this.loadConfig(), this.loadOverview(), this.loadInbox(), this.loadJiraStatus()])
+    },
+
+    async loadConfig() {
+      const data = await this.fetch('/api/config')
+      this.config = data
+    },
+
+    async loadOverview() {
+      this.loading = true
+      const data = await this.fetch('/api/overview')
+      this.overview = data
+      this.loading  = false
+    },
+
+    // ── Navigation ────────────────────────────────────────────────────
+    async navigate(page, arg) {
+      this.page      = page
+      this.pageTitle = page === 'domain' ? arg : page.charAt(0).toUpperCase() + page.slice(1)
+      this.selectedItem = null
+
+      if (page === 'domain' && arg) {
+        this.activeDomain = arg
+        await this.loadDomain(arg)
+      }
+      if (page === 'timeline') await this.loadTimeline()
+      if (page === 'git')      await this.loadGitLog()
+      if (page === 'inbox')    await this.loadInbox()
+      if (page === 'jira')     await this.loadJiraStatus()
+    },
+
+    // ── Domain ────────────────────────────────────────────────────────
+    async loadDomain(name) {
+      this.loading = true
+      const data = await this.fetch(`/api/domain/${name}`)
+      this.domainItems  = data.items || []
+      this.domainFilter = ''
+      this.loading      = false
+    },
+
+    get filteredDomainItems() {
+      if (!this.domainFilter) return this.domainItems
+      const q = this.domainFilter.toLowerCase()
+      return this.domainItems.filter(i =>
+        (i.title||'').toLowerCase().includes(q) ||
+        (i._content_preview||'').toLowerCase().includes(q) ||
+        (i.id||'').toLowerCase().includes(q)
+      )
+    },
+
+    async openItem(item) {
+      this.loading = true
+      const data = await this.fetch(`/api/item/${encodeURIComponent(item._file.replace('.md',''))}`)
+      this.selectedItem = data
+      this.loading = false
+    },
+
+    async openItemById(id) {
+      const item = this.domainItems.find(i => i.id === id || i._file === id + '.md')
+      if (item) this.openItem(item)
+    },
+
+    // ── Search ────────────────────────────────────────────────────────
+    async doSearch() {
+      if (!this.searchQuery.trim()) return
+      this.searching = true
+      const params = new URLSearchParams({ q: this.searchQuery })
+      if (this.searchDomain) params.set('domain', this.searchDomain)
+      const data = await this.fetch(`/api/search?${params}`)
+      this.searchResults = data.results || []
+      this.searching = false
+    },
+
+    async quickSearch(q) {
+      if (!q) return
+      this.searchQuery = q
+      this.navigate('search')
+      await this.doSearch()
+    },
+
+    // ── Inbox ─────────────────────────────────────────────────────────
+    async loadInbox() {
+      const data = await this.fetch('/api/inbox/list')
+      this.inboxFiles = data.files || []
+      this.inboxCount = this.inboxFiles.length
+    },
+
+    async handleDrop(e) {
+      const files = e.dataTransfer.files
+      if (files.length) await this.uploadFiles(files)
+    },
+
+    async uploadFiles(files) {
+      const form = new FormData()
+      for (const f of files) form.append('files', f)
+      this.uploadStatus = 'Uploading…'
+      const data = await this.fetchPost('/api/inbox/upload', form, false)
+      this.uploadStatus = data.saved ? `✓ ${data.saved.length} file(s) uploaded` : 'Error uploading'
+      await this.loadInbox()
+      setTimeout(() => this.uploadStatus = '', 3000)
+    },
+
+    async processAllInbox() {
+      this.processingInbox = true
+      await this.fetch('/api/inbox/process', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+      setTimeout(async () => {
+        this.processingInbox = false
+        await this.loadInbox()
+        await this.loadOverview()
+      }, 3000)
+    },
+
+    async processFile(name) {
+      this.processingFile = name
+      const data = await this.fetchPost('/api/inbox/process-file', { filename: name })
+      this.processResult  = data.report || data.error || 'Done'
+      this.processingFile = null
+      await this.loadInbox()
+    },
+
+    // ── Timeline ──────────────────────────────────────────────────────
+    async loadTimeline() {
+      const params = new URLSearchParams({ days: this.timelineDays })
+      if (this.timelineDomain) params.set('domain', this.timelineDomain)
+      const data = await this.fetch(`/api/timeline?${params}`)
+      this.timelineEvents = data.events || []
+    },
+
+    // ── Git ───────────────────────────────────────────────────────────
+    async loadGitLog() {
+      const data = await this.fetch('/api/git/log')
+      this.gitLog = data.entries || []
+    },
+
+    // ── Jira ──────────────────────────────────────────────────────────
+    async loadJiraStatus() {
+      const data = await this.fetch('/api/jira/status')
+      this.jiraStatus = data
+    },
+
+    async doJiraSync(full) {
+      this.jiraSyncing   = true
+      this.jiraSyncResult = null
+      const data = await this.fetchPost('/api/jira/sync', { full })
+      this.jiraSyncResult = data
+      this.jiraSyncing    = false
+      await this.loadOverview()
+    },
+
+    // ── Chat ──────────────────────────────────────────────────────────
+    async sendMessage(text) {
+      text = text?.trim()
+      if (!text || this.chatStreaming) return
+      this.chatInput    = ''
+      this.chatStreaming = true
+      this.chatMessages.push({ role: 'user', content: text })
+
+      let aiContent = ''
+      const aiIdx   = this.chatMessages.length
+      this.chatMessages.push({ role: 'assistant', content: '' })
+
+      const body = JSON.stringify({
+        messages:    this.chatMessages.filter(m => m.role !== 'tool_call').slice(0, -1).map(m => ({
+          role: m.role, content: m.content
+        })),
+        model:       this.chatModel,
+        with_memory: this.chatWithMemory,
+      })
+
+      try {
+        const resp = await fetch('/api/chat', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body,
+        })
+        const reader  = resp.body.getReader()
+        const decoder = new TextDecoder()
+
+        while (true) {
+          const { done, value } = await reader.read()
+          if (done) break
+          const chunk = decoder.decode(value)
+          for (const line of chunk.split('\n')) {
+            if (!line.startsWith('data: ')) continue
+            try {
+              const ev = JSON.parse(line.slice(6))
+              if (ev.type === 'text') {
+                aiContent += ev.text
+                this.chatMessages[aiIdx].content = aiContent
+                this.scrollChat()
+              } else if (ev.type === 'tool_call') {
+                const q = ev.input?.query || ''
+                this.chatMessages.splice(aiIdx, 0, { role: 'tool_call', content: q })
+              } else if (ev.type === 'error') {
+                aiContent += `\n\n_Error: ${ev.message}_`
+                this.chatMessages[aiIdx].content = aiContent
+                this.apiKeySet = !ev.message.includes('ANTHROPIC_API_KEY')
+              }
+            } catch {}
+          }
+        }
+      } catch (err) {
+        this.chatMessages[aiIdx].content = `_Network error: ${err.message}_`
+      }
+
+      this.chatStreaming = false
+      this.scrollChat()
+    },
+
+    clearChat() {
+      this.chatMessages = []
+    },
+
+    scrollChat() {
+      this.$nextTick(() => {
+        const el = this.$refs.chatScroll
+        if (el) el.scrollTop = el.scrollHeight
+      })
+    },
+
+    autoResize(el) {
+      el.style.height = 'auto'
+      el.style.height = Math.min(el.scrollHeight, 160) + 'px'
+    },
+
+    // ── Dashboard computed ────────────────────────────────────────────
+    get statCards() {
+      const counts = this.overview.domain_counts || {}
+      return [
+        { label: 'Decisions',    count: counts.decisions    || 0, domain: 'decisions',    icon: this.domains[0].icon },
+        { label: 'Risks',        count: counts.risks        || 0, domain: 'risks',        icon: this.domains[1].icon },
+        { label: 'Work Items',   count: counts.work         || 0, domain: 'work',         icon: this.domains[2].icon },
+        { label: 'Requirements', count: counts.requirements || 0, domain: 'requirements', icon: this.domains[3].icon },
+      ]
+    },
+
+    // ── Helpers ───────────────────────────────────────────────────────
+    async fetch(url, opts) {
+      try {
+        const r = await window.fetch(url, opts)
+        return await r.json()
+      } catch { return {} }
+    },
+
+    async fetchPost(url, body, json = true) {
+      const opts = json
+        ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+        : { method: 'POST', body }
+      return this.fetch(url, opts)
+    },
+
+    renderMd(text) {
+      if (!text) return ''
+      return marked.parse(text)
+    },
+
+    timeAgo(ts) {
+      if (!ts || ts === 'never') return 'never'
+      const d = new Date(ts)
+      if (isNaN(d)) return ts
+      const sec = Math.floor((Date.now() - d) / 1000)
+      if (sec < 60)   return 'just now'
+      if (sec < 3600) return Math.floor(sec / 60) + 'm ago'
+      if (sec < 86400)return Math.floor(sec / 3600) + 'h ago'
+      return Math.floor(sec / 86400) + 'd ago'
+    },
+
+    formatDate(ts) {
+      if (!ts) return ''
+      try { return new Date(ts).toLocaleString() } catch { return ts }
+    },
+
+    formatBytes(b) {
+      if (b < 1024) return b + ' B'
+      if (b < 1024*1024) return (b/1024).toFixed(1) + ' KB'
+      return (b/(1024*1024)).toFixed(1) + ' MB'
+    },
+
+    domainIcon(name) {
+      return this.domains.find(d => d.name === name)?.icon || '◆'
+    },
+
+    domainColor(name) {
+      const map = { decisions:'indigo', risks:'red', work:'emerald', requirements:'amber',
+                    meetings:'blue', people:'violet', ideas:'pink', questions:'sky',
+                    delivery:'green', sessions:'fuchsia', summaries:'orange', inbox:'slate' }
+      return map[name] || 'slate'
+    },
+
+    statusBadge(s) {
+      const m = { done:'badge-green', completed:'badge-green', resolved:'badge-green',
+                  in_progress:'badge-blue', in_review:'badge-blue',
+                  blocked:'badge-red', cancelled:'badge-gray',
+                  backlog:'badge-gray', proposed:'badge-purple',
+                  accepted:'badge-green', high:'badge-red', medium:'badge-yellow', low:'badge-gray' }
+      return m[(s||'').toLowerCase()] || 'badge-gray'
+    },
+
+    eventBadge(t) {
+      const m = { created:'badge-green', updated:'badge-yellow', ingested:'badge-blue',
+                  deleted:'badge-red', 'jira-sync':'badge-blue', intake:'badge-purple' }
+      return m[t] || 'badge-gray'
+    },
+  }
+}
+</script>
+</body>
+</html>

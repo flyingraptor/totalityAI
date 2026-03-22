@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "totality-ai": {
+      "command": "/path/to/your/totalityAI/.venv/bin/python",
+      "args": ["-m", "totality.mcp_server.server"],
+      "cwd": "/path/to/your/totalityAI",
+      "env": {
+        "TOTALITY_MEMORY_PATH": "/path/to/your/memory/folder"
+      }
+    }
+  }
+}

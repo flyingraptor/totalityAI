@@ -1,0 +1,35 @@
+# ── Vector DB (large binaries — rebuild with: totality-ingest --force) ──────
+totality_memory/index/chroma/
+
+# ── Runtime state files (machine-specific, regenerated automatically) ────────
+totality_memory/index/.ingest_state.json
+totality_memory/index/.counters.json
+totality_memory/index/.timeline.json
+totality_memory/index/.jira_workspace.json
+totality_memory/inbox/processed/
+
+# ── Jira credentials (contains API tokens — NEVER commit) ────────────────────
+~/.totality/jira_config.json
+
+# ── MCP config (contains absolute paths specific to this machine) ────────────
+# Use: totality-workspace link  to regenerate for your machine
+.cursor/mcp.json
+
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+.env
+*.env.*
+*.egg-info/
+dist/
+build/
+
+# ── IDE ───────────────────────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*.swo
